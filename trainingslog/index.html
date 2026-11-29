@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trainingslog</title>
+<meta name="description" content="Persönliches Trainingstagebuch – Daten bleiben lokal im Browser.">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Training">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --bg: #f4f5f4;
+    --card: #ffffff;
+    --text: #1a1d1c;
+    --muted: #6b7270;
+    --line: #e2e5e3;
+    --grid: #eceeed;
+    --accent: #0f766e;
+    --accent-text: #ffffff;
+    --accent-soft: #e3f2ef;
+    --danger: #b42318;
+    --input: #f8f9f8;
+    --radius: 14px;
+    --nav-h: 58px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111413;
+      --card: #1b1f1e;
+      --text: #eceeed;
+      --muted: #9aa29f;
+      --line: #2c3230;
+      --grid: #262b29;
+      --accent: #2dd4bf;
+      --accent-text: #06201d;
+      --accent-soft: #163330;
+      --danger: #f97066;
+      --input: #232827;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 12px 16px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 1.5rem; margin: 6px 0 14px; letter-spacing: -0.02em; }
+  h2 { font-size: 0.8rem; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.85rem; }
+  [hidden] { display: none !important; }
+
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+  input, textarea, select {
+    width: 100%; font: inherit; color: var(--text); background: var(--input);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-height: 44px;
+    appearance: none; -webkit-appearance: none;
+  }
+  input[type="checkbox"] { width: 22px; min-height: 22px; height: 22px; padding: 0; flex: none; appearance: auto; -webkit-appearance: checkbox; accent-color: var(--accent); }
+  input[type="date"] { min-width: 0; }
+  textarea { resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+  button { font: inherit; cursor: pointer; color: inherit; }
+  .btn { border: 0; border-radius: 10px; padding: 10px 14px; min-height: 44px; background: var(--accent-soft); color: var(--text); font-weight: 600; }
+  .btn.primary { background: var(--accent); color: var(--accent-text); }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--line); }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); }
+  .btn.small { min-height: 36px; padding: 6px 12px; font-size: 0.9rem; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .actions .grow { flex: 1; }
+  .icon-btn { border: 0; background: transparent; color: var(--muted); width: 40px; height: 40px; border-radius: 10px; font-size: 1.05rem; display: grid; place-items: center; flex: none; }
+  .icon-btn:active { background: var(--accent-soft); }
+
+  /* Navigation */
+  nav.tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: flex; justify-content: center; background: var(--card); border-top: 1px solid var(--line);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  nav.tabs .inner { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; max-width: 720px; }
+  nav.tabs button { border: 0; background: none; height: var(--nav-h); font-size: 0.78rem; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  nav.tabs button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  nav.tabs button.active { color: var(--accent); font-weight: 600; }
+
+  /* Training */
+  .date-row { display: flex; gap: 6px; align-items: center; }
+  .date-row input { flex: 1; text-align: center; }
+  .bw-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .bw-row label { margin: 0; flex: 1; font-size: 0.95rem; color: var(--text); }
+  .bw-row .unit-input { width: 130px; }
+  .unit-input { position: relative; }
+  .unit-input input { padding-right: 34px; text-align: right; }
+  .unit-input span { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.85rem; pointer-events: none; }
+
+  .combo { position: relative; }
+  .combo-list {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 10;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.18); max-height: 55vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  .combo-item { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .combo-item:last-child { border-bottom: 0; }
+  .combo-item:active, .combo-item.hl { background: var(--accent-soft); }
+  .combo-item b { font-weight: 600; }
+  .combo-item small { display: block; color: var(--muted); font-size: 0.8rem; }
+  .combo-item.new { color: var(--accent); font-weight: 600; }
+  .done-mark { color: var(--accent); margin-left: 6px; font-size: 0.85rem; }
+
+  .editor-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .editor-head h3 { margin: 0; font-size: 1.15rem; }
+  .last-time { font-size: 0.85rem; color: var(--muted); margin: 4px 0 10px; }
+  .sets { display: grid; gap: 6px; align-items: center; }
+  .sets .hdr { font-size: 0.75rem; color: var(--muted); padding-left: 2px; }
+  .sets .num { font-size: 0.85rem; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+  .sets input { text-align: center; padding: 9px 4px; }
+  .time-cell { display: flex; gap: 3px; align-items: center; }
+  .time-cell input { min-width: 0; }
+  .time-cell span { color: var(--muted); }
+
+  .entry {
+    display: flex; gap: 8px; align-items: center; width: 100%; text-align: left;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px;
+  }
+  .entry-main { flex: 1; min-width: 0; }
+  .entry-title { font-weight: 600; overflow-wrap: anywhere; }
+  .entry-detail { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .entry-note { font-size: 0.85rem; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chev { color: var(--muted); flex: none; }
+  .empty { text-align: center; color: var(--muted); padding: 20px 8px; font-size: 0.95rem; }
+
+  /* Verlauf */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+  .stat b { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 0.75rem; color: var(--muted); }
+  .day { margin-bottom: 10px; padding: 12px 14px; }
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .day-head strong { font-size: 0.95rem; }
+  .day-line { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 5px 0; border-top: 1px solid var(--grid); }
+  .day-line:first-of-type { border-top: 0; }
+  .day-line b { font-weight: 600; }
+  .day-line span { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .search { margin-bottom: 12px; }
+
+  /* Grafiken */
+  .seg { display: inline-flex; background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: none; border-radius: 8px; padding: 6px 10px; font-size: 0.85rem; color: var(--muted); min-height: 32px; }
+  .seg button.on { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .chart-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  #chartSelect { font-weight: 600; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+  .chart-card { margin: 0; position: relative; }
+  .chart-head h3 { font-size: 1.15rem; }
+  .chart-head .latest { font-size: 1.15rem; }
+  .chart-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .chart-stats div { background: var(--input); border-radius: 10px; padding: 8px 10px; }
+  .chart-stats b { display: block; font-variant-numeric: tabular-nums; }
+  .chart-stats span { font-size: 0.75rem; color: var(--muted); }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .chart-head h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+  .chart-head .latest { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .chart-sub { font-size: 0.8rem; color: var(--muted); margin: 2px 0 8px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chart-box { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .chart-box svg { display: block; width: 100%; overflow: visible; }
+  .chart-box .axis { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .chart-box .gridline { stroke: var(--grid); stroke-width: 1; }
+  .chart-box .series { stroke: var(--accent); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-box .dot { fill: var(--accent); stroke: var(--card); stroke-width: 1.5; }
+  .chart-box .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+  .chart-box .hl { fill: var(--accent); stroke: var(--card); stroke-width: 2.5; }
+  /* Trainings pro Woche */
+  .chart-box .bar { fill: var(--accent); }
+  .chart-box .bar.cur { fill: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .chart-box .bar.sel { fill: var(--text); }
+  .chart-box .avg { stroke: var(--text); stroke-width: 1.5; fill: none; opacity: 0.55; stroke-linejoin: round; }
+  .tip {
+    position: absolute; top: 0; pointer-events: none; z-index: 2;
+    background: var(--text); color: var(--bg); border-radius: 8px; padding: 5px 9px;
+    font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; transform: translateX(-50%);
+  }
+
+  /* Geräte */
+  .dev-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: none; padding: 10px 2px; border-top: 1px solid var(--grid); }
+  .dev-item:first-child { border-top: 0; }
+  .dev-item .entry-main small { display: block; color: var(--muted); font-size: 0.82rem; }
+
+  /* Sheet (Geräte-Editor) */
+  .sheet-bg { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet {
+    background: var(--card); width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 600px) { .sheet-bg { align-items: center; } .sheet { border-radius: 18px; } }
+  .sheet h3 { margin: 0 0 12px; font-size: 1.15rem; }
+  .field-list { display: grid; gap: 2px; margin: 6px 0 4px; }
+  .field-opt { display: flex; align-items: center; gap: 10px; padding: 8px 2px; font-size: 0.98rem; color: var(--text); margin: 0; }
+  .field-opt small { color: var(--muted); }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--input); border-radius: 999px; padding: 6px 12px; font-size: 0.85rem; }
+  .newfield { display: grid; grid-template-columns: 1fr 90px auto; gap: 6px; margin-top: 6px; }
+  .sect { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .row-inline { display: flex; gap: 8px; }
+  .row-inline select { flex: 1; }
+
+  .hint { font-size: 0.85rem; color: var(--muted); margin: 10px 0 0; }
+  .hint.warn { color: var(--danger); }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); z-index: 50;
+    transform: translateX(-50%) translateY(16px); opacity: 0; pointer-events: none;
+    background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px;
+    font-size: 0.9rem; transition: opacity .2s, transform .2s; max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .more { width: 100%; }
+</style>
+</head>
+<body>
+<main>
+  <!-- ============ TRAINING ============ -->
+  <section id="tab-training" class="tab">
+    <h1>Training</h1>
+    <div class="card">
+      <div class="date-row">
+        <button class="icon-btn" id="dayPrev" aria-label="Tag zurück">‹</button>
+        <input type="date" id="dayInput" aria-label="Datum">
+        <button class="icon-btn" id="dayNext" aria-label="Tag vor">›</button>
+      </div>
+      <div class="bw-row">
+        <label for="bwInput">Körpergewicht</label>
+        <div class="unit-input"><input id="bwInput" inputmode="decimal" placeholder="–"><span>kg</span></div>
+      </div>
+    </div>
+
+    <div class="card" id="addCard">
+      <div class="combo">
+        <input id="exSearch" placeholder="Übung / Gerät auswählen …" autocomplete="off" autocapitalize="sentences" aria-label="Übung auswählen">
+        <div class="combo-list" id="exList" hidden></div>
+      </div>
+    </div>
+
+    <div class="card" id="editor" hidden></div>
+
+    <div id="dayEntries"></div>
+  </section>
+
+  <!-- ============ VERLAUF ============ -->
+  <section id="tab-verlauf" class="tab" hidden>
+    <h1>Verlauf</h1>
+    <div class="stats">
+      <div class="stat"><b id="statWeek">0</b><span>Tage diese Woche</span></div>
+      <div class="stat"><b id="statMonth">0</b><span>Tage diesen Monat</span></div>
+      <div class="stat"><b id="statTotal">0</b><span>Trainingstage gesamt</span></div>
+    </div>
+    <input id="histSearch" class="search" type="search" placeholder="Nach Übung filtern …" aria-label="Filtern">
+    <div id="histList"></div>
+  </section>
+
+  <!-- ============ GRAFIKEN ============ -->
+  <section id="tab-grafiken" class="tab" hidden>
+    <h1>Grafiken</h1>
+    <select id="chartSelect" aria-label="Übung für die Grafik auswählen" style="margin-bottom:10px"></select>
+    <div class="chart-filters">
+      <div class="seg" id="rangeSeg">
+        <button data-r="90">3 Monate</button><button data-r="365">1 Jahr</button><button data-r="0" class="on">Alle</button>
+      </div>
+    </div>
+    <div id="charts"></div>
+  </section>
+
+  <!-- ============ GERÄTE ============ -->
+  <section id="tab-geraete" class="tab" hidden>
+    <h1>Geräte &amp; Übungen</h1>
+    <div class="actions" style="margin:0 0 12px"><button class="btn primary grow" id="newDevBtn">+ Neues Gerät / neue Übung</button></div>
+    <input id="devSearch" class="search" type="search" placeholder="Suchen …" aria-label="Geräte suchen">
+    <div class="card" id="devList"></div>
+  </section>
+
+  <!-- ============ DATEN ============ -->
+  <section id="tab-daten" class="tab" hidden>
+    <h1>Daten</h1>
+    <div class="card">
+      <h2>Backup</h2>
+      <div class="actions" style="margin-top:0">
+        <button class="btn primary grow" id="exportBtn">CSV exportieren</button>
+        <button class="btn grow" id="importBtn">CSV importieren</button>
+      </div>
+      <input id="importFile" type="file" accept=".csv,text/csv,text/plain" hidden>
+      <p class="hint" id="backupHint"></p>
+      <p class="hint">Alle Daten liegen nur auf diesem Gerät im Browser. Exportiere regelmäßig als Backup. Beim Import werden Einträge ergänzt, bereits vorhandene werden übersprungen.</p>
+    </div>
+    <div class="card">
+      <h2>CSV-Format</h2>
+      <p class="small muted" style="margin:0">Eine Zeile pro Satz, getrennt mit Semikolon. Spalten: <code>datum; uebung; satz; gewicht_kg; wiederholungen; zeit; distanz_m; …eigene Felder; notiz; felder; eintrag_id</code>. Das Körpergewicht steht in Zeilen mit der Übung „Körpergewicht“. Zeilen mit derselben <code>eintrag_id</code> gehören zu einem Eintrag.</p>
+    </div>
+    <div class="card">
+      <h2>Gefahrenzone</h2>
+      <button class="btn danger" id="clearBtn">Alle Daten löschen</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Bereiche"><div class="inner">
+  <button data-tab="training" class="active"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Training</button>
+  <button data-tab="verlauf"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Verlauf</button>
+  <button data-tab="grafiken"><svg viewBox="0 0 24 24"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg>Grafiken</button>
+  <button data-tab="geraete"><svg viewBox="0 0 24 24"><path d="M3 12h2M19 12h2M7 7v10M17 7v10M5 9v6M19 9v6M7 12h10"/></svg>Geräte</button>
+  <button data-tab="daten"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Daten</button>
+</div></nav>
+
+<div id="sheetRoot"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================
+  // Datenmodell
+  // data = {
+  //   exercises: [{ id, name, fields: ['weight','reps',…], multi: true }],
+  //   customFields: [{ key, label, unit }],
+  //   entries: [{ id, date: 'YYYY-MM-DD', exId, sets: [{ weight: 50, reps: 12 }, …], note }],
+  //   bodyweight: { 'YYYY-MM-DD': 94.5 }
+  // }
+  // =========================================================
+  const STORE_KEY = 'trainingslog.v2';
+  const EXPORT_KEY = 'trainingslog.lastExport';
+  const BW_NAME = 'Körpergewicht';
+
+  const BUILTIN = {
+    weight:   { label: 'Gewicht', unit: 'kg', csv: 'gewicht_kg' },
+    reps:     { label: 'Wiederholungen', unit: 'Wdh.', csv: 'wiederholungen' },
+    time:     { label: 'Zeit', unit: 'min', csv: 'zeit' },
+    distance: { label: 'Distanz', unit: 'm', csv: 'distanz_m' },
+  };
+  const BUILTIN_ORDER = ['weight', 'reps', 'time', 'distance'];
+  const RESERVED_CSV = ['datum', 'uebung', 'satz', 'notiz', 'felder', 'eintrag_id', 'saetze', ...BUILTIN_ORDER.map((k) => BUILTIN[k].csv)];
+  const PRESETS = [
+    { label: 'Kraft (kg × Wdh.)', fields: ['weight', 'reps'], multi: true },
+    { label: 'Eigengewicht (Wdh.)', fields: ['reps'], multi: true },
+    { label: 'Ausdauer (Zeit + Distanz)', fields: ['time', 'distance'], multi: false },
+    { label: 'Nur Zeit', fields: ['time'], multi: false },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  let data = load();
+
+  function emptyData() { return { exercises: [], customFields: [], entries: [], bodyweight: {} }; }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (d && Array.isArray(d.entries)) return Object.assign(emptyData(), d);
+    } catch {}
+    return emptyData();
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+    catch (e) { alert('Speichern fehlgeschlagen: ' + e.message); }
+    invalidate();
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  // ---------- Hilfsfunktionen ----------
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const today = () => isoDate(new Date());
+  const shiftDay = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return isoDate(d); };
+  const fmtDate = (iso, opts = { day: '2-digit', month: '2-digit', year: '2-digit' }) => parseISO(iso).toLocaleDateString('de-DE', opts);
+  const nf = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+  const fmtNum = (v) => nf.format(v);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const parseNum = (s) => {
+    s = String(s ?? '').trim().replace(/\s/g, '').replace(',', '.');
+    if (s === '') return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  };
+  // Zeit: Sekunden <-> "m:ss"
+  const fmtTime = (sec) => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60; return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`; };
+  function parseTime(s) {
+    s = String(s ?? '').trim();
+    if (!s) return null;
+    if (s.includes(':')) {
+      const p = s.split(':').map(Number);
+      if (p.some((x) => !Number.isFinite(x))) return NaN;
+      return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
+    }
+    const m = parseNum(s); // reine Zahl = Minuten
+    return m == null || Number.isNaN(m) ? m : Math.round(m * 60);
+  }
+  function normDate(s) {
+    s = String(s || '').trim();
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+    m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);
+    if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${pad(m[2])}-${pad(m[1])}`;
+    return null;
+  }
+  const slug = (s) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ---------- Felder & Geräte ----------
+  function fieldDef(key) {
+    if (BUILTIN[key]) return { key, ...BUILTIN[key] };
+    const c = data.customFields.find((f) => f.key === key);
+    return c ? { key, label: c.label, unit: c.unit || '', csv: key } : { key, label: key, unit: '', csv: key };
+  }
+  const allFieldKeys = () => [...BUILTIN_ORDER, ...data.customFields.map((f) => f.key)];
+  const exById = (id) => data.exercises.find((e) => e.id === id);
+  const exByName = (name) => data.exercises.find((e) => e.name.toLowerCase() === name.trim().toLowerCase());
+  const maskText = (ex) => (ex.fields.length ? ex.fields.map((k) => fieldDef(k).label).join(' · ') : 'keine Felder') + (ex.multi ? ' · mehrere Sätze' : '');
+
+  function fmtValue(key, v) {
+    if (key === 'time') return fmtTime(v) + ' min';
+    if (key === 'reps') return fmtNum(v) + ' Wdh.';
+    const f = fieldDef(key);
+    if (key === 'distance' && v >= 1000) return fmtNum(v / 1000) + ' km';
+    return fmtNum(v) + ' ' + (f.unit || f.label);
+  }
+
+  // Kurzform wie in den Notizen: "40 kg 1×12, 35 kg 2×12"
+  function summarize(sets) {
+    if (!sets.length) return '';
+    const groups = [];
+    for (const s of sets) {
+      const label = Object.keys(s).filter((k) => k !== 'reps').sort((a, b) => allFieldKeys().indexOf(a) - allFieldKeys().indexOf(b))
+        .map((k) => fmtValue(k, s[k])).join(' · ');
+      const g = groups[groups.length - 1];
+      if (g && g.label === label) g.reps.push(s.reps); else groups.push({ label, reps: [s.reps] });
+    }
+    return groups.map((g) => {
+      const reps = g.reps.filter((r) => r != null);
+      let r = '';
+      if (reps.length === g.reps.length && reps.length) {
+        r = reps.every((x) => x === reps[0]) ? `${reps.length}×${fmtNum(reps[0])}` : reps.map(fmtNum).join(', ') + ' Wdh.';
+      } else if (g.reps.length > 1) r = `${g.reps.length} Sätze`;
+      return [g.label, r].filter(Boolean).join(' ');
+    }).join(', ');
+  }
+
+  // Abgeleitete Daten (Cache)
+  let cache = null;
+  function invalidate() { cache = null; }
+  function derived() {
+    if (cache) return cache;
+    const byEx = new Map(); // exId -> entries sorted by date asc
+    for (const e of data.entries) {
+      if (!byEx.has(e.exId)) byEx.set(e.exId, []);
+      byEx.get(e.exId).push(e);
+    }
+    for (const list of byEx.values()) list.sort((a, b) => a.date.localeCompare(b.date));
+    const days = new Set(data.entries.map((e) => e.date));
+    cache = { byEx, days };
+    return cache;
+  }
+  const lastEntryOf = (exId, beforeDate) => {
+    const list = derived().byEx.get(exId) || [];
+    for (let i = list.length - 1; i >= 0; i--) if (!beforeDate || list[i].date < beforeDate) return list[i];
+    return null;
+  };
+
+  // =========================================================
+  // Navigation
+  // =========================================================
+  let currentTab = 'training';
+  function showTab(name) {
+    currentTab = name;
+    document.querySelectorAll('.tab').forEach((t) => (t.hidden = t.id !== 'tab-' + name));
+    document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    window.scrollTo(0, 0);
+    renderTab();
+  }
+  function renderTab() {
+    ({ training: renderTraining, verlauf: renderHistory, grafiken: renderCharts, geraete: renderDevices, daten: renderData })[currentTab]();
+  }
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  // =========================================================
+  // TRAINING
+  // =========================================================
+  let day = today();
+  let editing = null; // { exId, entryId|null, rows: [{key: string}], note }
+
+  $('dayInput').addEventListener('change', () => { if ($('dayInput').value) { day = $('dayInput').value; closeEditor(); renderTraining(); } });
+  $('dayPrev').addEventListener('click', () => { day = shiftDay(day, -1); closeEditor(); renderTraining(); });
+  $('dayNext').addEventListener('click', () => { day = shiftDay(day, 1); closeEditor(); renderTraining(); });
+
+  function saveBodyweight() {
+    const v = parseNum($('bwInput').value);
+    if (Number.isNaN(v)) { toast('Ungültiges Gewicht'); return; }
+    if (v == null) { if (data.bodyweight[day] == null) return; delete data.bodyweight[day]; }
+    else { if (data.bodyweight[day] === v) return; data.bodyweight[day] = v; }
+    save();
+    toast(v == null ? 'Körpergewicht entfernt' : `Körpergewicht ${fmtNum(v)} kg gespeichert`);
+  }
+  $('bwInput').addEventListener('change', saveBodyweight);
+  $('bwInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+
+  function lastBodyweight() {
+    const dates = Object.keys(data.bodyweight).filter((d) => d <= day).sort();
+    return dates.length ? data.bodyweight[dates[dates.length - 1]] : null;
+  }
+
+  function renderTraining() {
+    $('dayInput').value = day;
+    const bw = data.bodyweight[day];
+    $('bwInput').value = bw != null ? fmtNum(bw) : '';
+    const lb = lastBodyweight();
+    $('bwInput').placeholder = lb != null ? fmtNum(lb) : '–';
+    renderDayEntries();
+    renderEditor();
+  }
+
+  function renderDayEntries() {
+    const list = data.entries.filter((e) => e.date === day);
+    const label = day === today() ? 'Heute' : parseISO(day).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (!list.length) {
+      $('dayEntries').innerHTML = `<div class="empty">${esc(label)}: noch nichts eingetragen.</div>`;
+      return;
+    }
+    $('dayEntries').innerHTML = `<h2 style="margin:16px 4px 8px">${esc(label)} · ${list.length} ${list.length === 1 ? 'Übung' : 'Übungen'}</h2>` +
+      list.map((e) => {
+        const ex = exById(e.exId);
+        return `<button class="entry" data-entry="${esc(e.id)}">
+          <div class="entry-main">
+            <div class="entry-title">${esc(ex ? ex.name : '?')}</div>
+            <div class="entry-detail">${esc(summarize(e.sets)) || '–'}</div>
+            ${e.note ? `<div class="entry-note">${esc(e.note)}</div>` : ''}
+          </div><span class="chev">›</span></button>`;
+      }).join('');
+  }
+  $('dayEntries').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-entry]');
+    if (b) openEntry(b.dataset.entry);
+  });
+
+  // ---------- Auswahl-Dropdown ----------
+  const exSearch = $('exSearch'), exList = $('exList');
+  let comboItems = [], comboHl = -1;
+
+  function exerciseOrder() {
+    const d = derived();
+    return [...data.exercises].sort((a, b) => {
+      const la = (d.byEx.get(a.id) || []).at(-1)?.date || '', lb = (d.byEx.get(b.id) || []).at(-1)?.date || '';
+      return lb.localeCompare(la) || a.name.localeCompare(b.name, 'de');
+    });
+  }
+
+  function renderCombo() {
+    const q = exSearch.value.trim().toLowerCase();
+    const doneToday = new Set(data.entries.filter((e) => e.date === day).map((e) => e.exId));
+    const d = derived();
+    const matches = exerciseOrder().filter((e) => !q || e.name.toLowerCase().includes(q));
+    comboItems = matches.map((e) => ({ type: 'ex', ex: e }));
+    const exact = q && data.exercises.some((e) => e.name.toLowerCase() === q);
+    if (q && !exact) comboItems.unshift({ type: 'new', name: exSearch.value.trim() });
+    if (!q) comboItems.push({ type: 'new', name: '' });
+    // Enter wählt den ersten Treffer, nicht „neu anlegen“
+    comboHl = q ? Math.max(0, comboItems.findIndex((it) => it.type === 'ex')) : -1;
+    exList.innerHTML = comboItems.map((it, i) => {
+      if (it.type === 'new') return `<button type="button" class="combo-item new" data-i="${i}">+ ${it.name ? `„${esc(it.name)}“ als neues Gerät anlegen` : 'Neues Gerät / neue Übung anlegen'}</button>`;
+      const last = (d.byEx.get(it.ex.id) || []).at(-1);
+      return `<button type="button" class="combo-item${i === comboHl ? ' hl' : ''}" data-i="${i}"><b>${esc(it.ex.name)}</b>${doneToday.has(it.ex.id) ? '<span class="done-mark">✓ heute</span>' : ''}
+        <small>${last ? `${esc(fmtDate(last.date))}: ${esc(summarize(last.sets)) || '–'}` : esc(maskText(it.ex))}</small></button>`;
+    }).join('');
+    exList.hidden = false;
+  }
+  function closeCombo() { exList.hidden = true; }
+  function pickCombo(i) {
+    const it = comboItems[i];
+    if (!it) return;
+    exSearch.value = '';
+    exSearch.blur();
+    closeCombo();
+    if (it.type === 'new') {
+      openDeviceSheet(null, it.name, (ex) => startNewEntry(ex.id));
+    } else startNewEntry(it.ex.id);
+  }
+  exSearch.addEventListener('focus', renderCombo);
+  exSearch.addEventListener('input', renderCombo);
+  // Liste bleibt offen, wenn die Tastatur geschlossen wird (z. B. „OK“ auf dem iPhone);
+  // sie schließt sich erst bei einer Auswahl oder einem Tipp außerhalb.
+  document.addEventListener('pointerdown', (e) => {
+    if (!exList.hidden && !e.target.closest('.combo')) closeCombo();
+  });
+  exSearch.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { comboHl = Math.min(comboItems.length - 1, comboHl + 1); hlCombo(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { comboHl = Math.max(0, comboHl - 1); hlCombo(); e.preventDefault(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (comboHl >= 0) pickCombo(comboHl); }
+    else if (e.key === 'Escape') { exSearch.blur(); }
+  });
+  function hlCombo() {
+    exList.querySelectorAll('.combo-item').forEach((el, i) => el.classList.toggle('hl', i === comboHl));
+    exList.querySelector('.hl')?.scrollIntoView({ block: 'nearest' });
+  }
+  exList.addEventListener('pointerdown', (e) => e.preventDefault()); // Fokus behalten
+  exList.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) pickCombo(+b.dataset.i); });
+
+  // ---------- Eintrag-Editor ----------
+  function setToRow(s) {
+    const r = {};
+    for (const [k, v] of Object.entries(s)) r[k] = k === 'time' ? { m: String(Math.floor(v / 60)), s: v % 60 ? String(Math.round(v % 60)) : '' } : fmtNum(v).replace(/\./g, '');
+    return r;
+  }
+  function startNewEntry(exId) {
+    const ex = exById(exId);
+    const last = lastEntryOf(exId, null);
+    let rows = last && last.sets.length ? last.sets.map(setToRow) : [{}];
+    if (!ex.multi) rows = rows.slice(0, 1);
+    if (ex.multi && rows.length === 1 && !last) rows = [{}, {}, {}].slice(0, 1);
+    editing = { exId, entryId: null, rows, note: '' };
+    renderEditor();
+    $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function openEntry(entryId) {
+    const e = data.entries.find((x) => x.id === entryId);
+    if (!e) return;
+    day = e.date;
+    editing = { exId: e.exId, entryId: e.id, rows: e.sets.length ? e.sets.map(setToRow) : [{}], note: e.note || '' };
+    if (currentTab !== 'training') showTab('training'); else renderTraining();
+    setTimeout(() => $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+  }
+  function closeEditor() { editing = null; renderEditor(); }
+
+  function editorFields(ex, rows) {
+    // Felder der Maske + Felder, die in diesem Eintrag schon Werte haben
+    const keys = [...ex.fields];
+    for (const r of rows) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
+    return keys.length ? keys : ['weight', 'reps'];
+  }
+
+  function renderEditor() {
+    const el = $('editor');
+    if (!editing) { el.hidden = true; $('addCard').hidden = false; return; }
+    const ex = exById(editing.exId);
+    if (!ex) { editing = null; el.hidden = true; return; }
+    $('addCard').hidden = true;
+    el.hidden = false;
+    const keys = editorFields(ex, editing.rows);
+    const last = lastEntryOf(ex.id, editing.entryId ? data.entries.find((x) => x.id === editing.entryId)?.date : null);
+    const cols = (ex.multi ? '28px ' : '') + keys.map((k) => (k === 'time' ? '1.6fr' : '1fr')).join(' ') + (ex.multi ? ' 36px' : '');
+    let html = `<div class="editor-head"><div><h3>${esc(ex.name)}</h3></div>
+      <button class="btn ghost small" id="edMask" title="Eingabemaske bearbeiten">Maske</button></div>
+      <div class="last-time">${last ? `Letztes Mal (${esc(fmtDate(last.date))}): ${esc(summarize(last.sets)) || '–'}` : 'Erster Eintrag für diese Übung'}</div>
+      <div class="sets" style="grid-template-columns:${cols}">`;
+    if (ex.multi) html += '<div class="hdr">Satz</div>';
+    for (const k of keys) { const f = fieldDef(k); html += `<div class="hdr">${esc(f.label)}${f.unit && k !== 'reps' ? ` (${esc(f.unit)})` : ''}</div>`; }
+    if (ex.multi) html += '<div></div>';
+    editing.rows.forEach((r, i) => {
+      if (ex.multi) html += `<div class="num">${i + 1}</div>`;
+      for (const k of keys) {
+        if (k === 'time') {
+          const t = r.time || {};
+          html += `<div class="time-cell"><input data-r="${i}" data-k="time" data-p="m" inputmode="numeric" placeholder="min" value="${esc(t.m ?? '')}" aria-label="Minuten"><span>:</span><input data-r="${i}" data-k="time" data-p="s" inputmode="numeric" placeholder="s" value="${esc(t.s ?? '')}" aria-label="Sekunden"></div>`;
+        } else {
+          html += `<input data-r="${i}" data-k="${esc(k)}" inputmode="decimal" value="${esc(r[k] ?? '')}" aria-label="${esc(fieldDef(k).label)} Satz ${i + 1}">`;
+        }
+      }
+      if (ex.multi) html += `<button type="button" class="icon-btn" data-del="${i}" aria-label="Satz ${i + 1} entfernen">✕</button>`;
+    });
+    html += '</div>';
+    if (ex.multi) html += `<div class="actions" style="margin-top:8px"><button class="btn small" id="edAddSet">+ Satz</button></div>`;
+    html += `<div style="margin-top:12px"><label for="edNote">Notiz</label><textarea id="edNote" rows="1" placeholder="optional">${esc(editing.note)}</textarea></div>
+      <div class="actions">
+        <button class="btn primary grow" id="edSave">${editing.entryId ? 'Änderung speichern' : 'Speichern'}</button>
+        <button class="btn ghost" id="edCancel">Abbrechen</button>
+        ${editing.entryId ? '<button class="btn danger" id="edDelete">Löschen</button>' : ''}
+      </div>`;
+    el.innerHTML = html;
+  }
+
+  $('editor').addEventListener('input', (ev) => {
+    const t = ev.target;
+    if (t.id === 'edNote') { editing.note = t.value; return; }
+    if (t.dataset.r == null) return;
+    const row = editing.rows[+t.dataset.r];
+    if (t.dataset.k === 'time') { row.time = row.time || {}; row.time[t.dataset.p] = t.value; }
+    else row[t.dataset.k] = t.value;
+  });
+  $('editor').addEventListener('click', (ev) => {
+    const t = ev.target.closest('button');
+    if (!t) return;
+    if (t.id === 'edAddSet') {
+      const lastRow = editing.rows[editing.rows.length - 1] || {};
+      editing.rows.push(JSON.parse(JSON.stringify(lastRow)));
+      renderEditor();
+      const inputs = $('editor').querySelectorAll(`[data-r="${editing.rows.length - 1}"]`);
+      inputs[inputs.length - 1]?.focus();
+    } else if (t.dataset.del != null) {
+      editing.rows.splice(+t.dataset.del, 1);
+      if (!editing.rows.length) editing.rows.push({});
+      renderEditor();
+    } else if (t.id === 'edCancel') {
+      closeEditor();
+    } else if (t.id === 'edMask') {
+      openDeviceSheet(editing.exId, null, () => renderEditor());
+    } else if (t.id === 'edDelete') {
+      if (!confirm('Diesen Eintrag löschen?')) return;
+      data.entries = data.entries.filter((e) => e.id !== editing.entryId);
+      save(); closeEditor(); renderTraining(); toast('Gelöscht');
+    } else if (t.id === 'edSave') {
+      saveEntry();
+    }
+  });
+
+  function saveEntry() {
+    const sets = [];
+    for (const r of editing.rows) {
+      const s = {};
+      for (const [k, v] of Object.entries(r)) {
+        const n = k === 'time' ? (v.m || v.s ? (parseNum(v.m) || 0) * 60 + (parseNum(v.s) || 0) : null) : parseNum(v);
+        if (n == null) continue;
+        if (Number.isNaN(n)) { toast(`Ungültige Zahl bei ${fieldDef(k).label}`); return; }
+        s[k] = n;
+      }
+      if (Object.keys(s).length) sets.push(s);
+    }
+    const note = (editing.note || '').trim();
+    if (!sets.length && !note) { toast('Bitte mindestens einen Wert eingeben'); return; }
+    if (editing.entryId) {
+      const e = data.entries.find((x) => x.id === editing.entryId);
+      Object.assign(e, { sets, note });
+      toast('Eintrag aktualisiert');
+    } else {
+      data.entries.push({ id: uid(), date: day, exId: editing.exId, sets, note });
+      toast('Gespeichert');
+    }
+    save();
+    closeEditor();
+    renderTraining();
+  }
+
+  // =========================================================
+  // GERÄTE (Eingabemasken)
+  // =========================================================
+  function renderDevices() {
+    const q = $('devSearch').value.trim().toLowerCase();
+    const d = derived();
+    const list = [...data.exercises].sort((a, b) => a.name.localeCompare(b.name, 'de')).filter((e) => !q || e.name.toLowerCase().includes(q));
+    $('devList').innerHTML = list.length ? list.map((e) => {
+      const n = (d.byEx.get(e.id) || []).length;
+      return `<button class="dev-item" data-dev="${esc(e.id)}"><div class="entry-main"><b>${esc(e.name)}</b><small>${esc(maskText(e))} · ${n} ${n === 1 ? 'Eintrag' : 'Einträge'}</small></div><span class="chev">›</span></button>`;
+    }).join('') : `<div class="empty">${q ? 'Keine Treffer.' : 'Noch keine Geräte. Leg oben eins an oder importiere deine Daten.'}</div>`;
+  }
+  $('devSearch').addEventListener('input', renderDevices);
+  $('devList').addEventListener('click', (e) => { const b = e.target.closest('[data-dev]'); if (b) openDeviceSheet(b.dataset.dev, null, renderDevices); });
+  $('newDevBtn').addEventListener('click', () => openDeviceSheet(null, '', renderDevices));
+
+  function openDeviceSheet(exId, presetName, onDone) {
+    const ex = exId ? exById(exId) : null;
+    const st = { name: ex ? ex.name : (presetName || ''), fields: ex ? [...ex.fields] : ['weight', 'reps'], multi: ex ? ex.multi : true };
+    const count = ex ? (derived().byEx.get(ex.id) || []).length : 0;
+    const root = $('sheetRoot');
+
+    function draw() {
+      const others = data.exercises.filter((e) => e.id !== exId).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      root.innerHTML = `<div class="sheet-bg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+        <h3 id="shTitle">${ex ? 'Gerät bearbeiten' : 'Neues Gerät / neue Übung'}</h3>
+        <label for="shName">Name</label>
+        <input id="shName" value="${esc(st.name)}" placeholder="z. B. Brustpresse" autocapitalize="sentences">
+        <div class="sect">
+          <h2>Eingabemaske</h2>
+          <div class="presets">${PRESETS.map((p, i) => `<button type="button" class="chip" data-preset="${i}">${esc(p.label)}</button>`).join('')}</div>
+          <div class="field-list">
+            ${allFieldKeys().map((k) => { const f = fieldDef(k); return `<label class="field-opt"><input type="checkbox" data-field="${esc(k)}" ${st.fields.includes(k) ? 'checked' : ''}> ${esc(f.label)} ${f.unit ? `<small>(${esc(f.unit)})</small>` : ''}</label>`; }).join('')}
+          </div>
+          <div class="newfield">
+            <input id="shNewLabel" placeholder="Eigenes Feld, z. B. Watt">
+            <input id="shNewUnit" placeholder="Einheit">
+            <button type="button" class="btn small" id="shAddField">+</button>
+          </div>
+          <label class="field-opt" style="margin-top:8px"><input type="checkbox" id="shMulti" ${st.multi ? 'checked' : ''}> Mehrere Sätze <small>(Werte pro Satz einzeln)</small></label>
+        </div>
+        <div class="actions">
+          <button class="btn primary grow" id="shSave">Speichern</button>
+          <button class="btn ghost" id="shCancel">Abbrechen</button>
+        </div>
+        ${ex ? `<div class="sect">
+          <h2>Zusammenführen</h2>
+          <p class="small muted" style="margin:0 0 8px">Alle ${count} Einträge auf ein anderes Gerät verschieben und dieses Gerät entfernen, z. B. bei doppelten Namen.</p>
+          <div class="row-inline"><select id="shMergeTo"><option value="">Ziel wählen …</option>${others.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>
+          <button class="btn small" id="shMerge">Zusammenführen</button></div>
+        </div>
+        <div class="sect"><button class="btn danger" id="shDelete">Gerät löschen${count ? ` (inkl. ${count} Einträge)` : ''}</button></div>` : ''}
+      </div></div>`;
+    }
+    function readForm() {
+      st.name = $('shName').value;
+      st.multi = $('shMulti').checked;
+      const checked = [...root.querySelectorAll('[data-field]')].filter((c) => c.checked).map((c) => c.dataset.field);
+      st.fields = [...st.fields.filter((k) => checked.includes(k)), ...checked.filter((k) => !st.fields.includes(k))];
+      st.fields.sort((a, b) => allFieldKeys().indexOf(a) - allFieldKeys().indexOf(b));
+    }
+    function close() { root.innerHTML = ''; }
+    draw();
+    if (!ex && !presetName) setTimeout(() => $('shName').focus(), 50);
+
+    root.onclick = (ev) => {
+      if (ev.target.id === 'sheetBg') { close(); return; }
+      const b = ev.target.closest('button');
+      if (!b) return;
+      if (b.dataset.preset != null) {
+        readForm(); const p = PRESETS[+b.dataset.preset]; st.fields = [...p.fields]; st.multi = p.multi; draw();
+      } else if (b.id === 'shAddField') {
+        readForm();
+        const label = $('shNewLabel').value.trim(), unit = $('shNewUnit').value.trim();
+        if (!label) { $('shNewLabel').focus(); return; }
+        let key = slug(label) || 'feld';
+        const existing = data.customFields.find((f) => f.label.toLowerCase() === label.toLowerCase());
+        if (existing) key = existing.key;
+        else {
+          while (RESERVED_CSV.includes(key) || BUILTIN[key] || data.customFields.some((f) => f.key === key)) key += '_';
+          data.customFields.push({ key, label, unit });
+          save();
+        }
+        if (!st.fields.includes(key)) st.fields.push(key);
+        draw();
+      } else if (b.id === 'shCancel') {
+        close();
+      } else if (b.id === 'shSave') {
+        readForm();
+        const name = st.name.trim();
+        if (!name) { toast('Bitte einen Namen eingeben'); return; }
+        if (name.toLowerCase() === BW_NAME.toLowerCase()) { toast('Der Name ist für das Körpergewicht reserviert'); return; }
+        const dup = exByName(name);
+        if (dup && dup.id !== exId) { toast('Ein Gerät mit diesem Namen gibt es schon'); return; }
+        if (!st.fields.length) { toast('Bitte mindestens ein Feld auswählen'); return; }
+        let target = ex;
+        if (ex) Object.assign(ex, { name, fields: st.fields, multi: st.multi });
+        else { target = { id: uid(), name, fields: st.fields, multi: st.multi }; data.exercises.push(target); }
+        save(); close(); toast('Gespeichert');
+        onDone && onDone(target);
+      } else if (b.id === 'shMerge') {
+        const to = $('shMergeTo').value;
+        if (!to) { toast('Bitte ein Ziel wählen'); return; }
+        const target = exById(to);
+        if (!confirm(`„${ex.name}“ in „${target.name}“ zusammenführen? ${count} Einträge werden verschoben.`)) return;
+        for (const e of data.entries) if (e.exId === ex.id) e.exId = to;
+        for (const k of ex.fields) if (!target.fields.includes(k)) target.fields.push(k);
+        target.multi = target.multi || ex.multi;
+        data.exercises = data.exercises.filter((e) => e.id !== ex.id);
+        if (editing && editing.exId === ex.id) editing.exId = to;
+        save(); close(); toast('Zusammengeführt');
+        onDone && onDone(target);
+      } else if (b.id === 'shDelete') {
+        if (!confirm(count ? `„${ex.name}“ und alle ${count} Einträge löschen? Das lässt sich nicht rückgängig machen.` : `„${ex.name}“ löschen?`)) return;
+        data.entries = data.entries.filter((e) => e.exId !== ex.id);
+        data.exercises = data.exercises.filter((e) => e.id !== ex.id);
+        if (editing && editing.exId === ex.id) editing = null;
+        save(); close(); toast('Gelöscht');
+        renderTab();
+      }
+    };
+  }
+
+  // =========================================================
+  // VERLAUF
+  // =========================================================
+  let histDays = 20;
+  $('histSearch').addEventListener('input', () => { histDays = 20; renderHistory(); });
+
+  function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+
+  function renderHistory() {
+    const d = derived();
+    const days = [...d.days];
+    const mon = isoDate(mondayOf(new Date())), monthStart = today().slice(0, 8) + '01';
+    $('statWeek').textContent = days.filter((x) => x >= mon).length;
+    $('statMonth').textContent = days.filter((x) => x >= monthStart).length;
+    $('statTotal').textContent = days.length;
+
+    const q = $('histSearch').value.trim().toLowerCase();
+    const byDate = new Map();
+    for (const e of data.entries) {
+      const ex = exById(e.exId);
+      if (q && !(ex?.name || '').toLowerCase().includes(q) && !(e.note || '').toLowerCase().includes(q)) continue;
+      if (!byDate.has(e.date)) byDate.set(e.date, []);
+      byDate.get(e.date).push(e);
+    }
+    if (!q) for (const date of Object.keys(data.bodyweight)) if (!byDate.has(date)) byDate.set(date, []);
+    const dates = [...byDate.keys()].sort().reverse();
+    if (!dates.length) { $('histList').innerHTML = `<div class="empty">${q ? 'Keine Treffer.' : 'Noch keine Einträge.'}</div>`; return; }
+    let html = '';
+    for (const date of dates.slice(0, histDays)) {
+      const items = byDate.get(date);
+      const bw = data.bodyweight[date];
+      html += `<div class="card day"><div class="day-head"><strong>${esc(parseISO(date).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</strong>
+        <span class="small muted">${bw != null ? `${esc(fmtNum(bw))} kg` : ''}</span></div>
+        ${items.map((e) => `<button class="day-line" data-entry="${esc(e.id)}"><b>${esc(exById(e.exId)?.name || '?')}</b> <span>${esc(summarize(e.sets))}</span>${e.note ? `<div class="entry-note muted">${esc(e.note)}</div>` : ''}</button>`).join('')}
+        ${!items.length ? '<div class="small muted">Nur Körpergewicht</div>' : ''}
+        <button class="btn ghost small" data-day="${date}" style="margin-top:6px">Tag öffnen</button></div>`;
+    }
+    if (dates.length > histDays) html += `<button class="btn more" id="histMore">Ältere anzeigen (${dates.length - histDays} weitere Tage)</button>`;
+    $('histList').innerHTML = html;
+  }
+  $('histList').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.id === 'histMore') { histDays += 20; renderHistory(); }
+    else if (b.dataset.entry) openEntry(b.dataset.entry);
+    else if (b.dataset.day) { day = b.dataset.day; editing = null; showTab('training'); }
+  });
+
+  // =========================================================
+  // GRAFIKEN
+  // =========================================================
+  let range = 0;
+  const metricChoice = new Map();
+  $('rangeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    range = +b.dataset.r;
+    $('rangeSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    renderCharts();
+  });
+  const CHART_KEY = 'trainingslog.chartSelection';
+  let chartSel = (() => { try { return localStorage.getItem(CHART_KEY) || '__bw'; } catch { return '__bw'; } })();
+  $('chartSelect').addEventListener('change', () => {
+    chartSel = $('chartSelect').value;
+    try { localStorage.setItem(CHART_KEY, chartSel); } catch {}
+    renderCharts();
+  });
+
+  // Kennzahlen pro Eintrag
+  function metricsFor(ex, entries) {
+    const has = (k) => entries.some((e) => e.sets.some((s) => s[k] != null));
+    const m = [];
+    if (has('weight')) m.push({ id: 'weight', label: 'Max. Gewicht', unit: 'kg', fn: (sets) => maxOf(sets, 'weight') });
+    if (has('reps')) m.push({ id: 'reps', label: 'Wdh. gesamt', unit: 'Wdh.', fn: (sets) => sumOf(sets, 'reps') });
+    if (has('distance')) m.push({ id: 'distance', label: 'Distanz', unit: 'm', fn: (sets) => sumOf(sets, 'distance') });
+    if (has('time')) m.push({ id: 'time', label: 'Zeit', unit: 'min', fn: (sets) => { const v = sumOf(sets, 'time'); return v == null ? null : v / 60; } });
+    for (const f of data.customFields) if (has(f.key)) m.push({ id: f.key, label: f.label, unit: f.unit, fn: (sets) => maxOf(sets, f.key) });
+    return m;
+  }
+  function maxOf(sets, k) { const v = sets.map((s) => s[k]).filter((x) => x != null); return v.length ? Math.max(...v) : null; }
+  function sumOf(sets, k) { const v = sets.map((s) => s[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; }
+
+  function seriesFrom(entries, fn) {
+    // pro Tag ein Punkt (bei mehreren Einträgen am selben Tag: Maximum)
+    const byDay = new Map();
+    for (const e of entries) {
+      const v = fn(e.sets);
+      if (v == null) continue;
+      byDay.set(e.date, Math.max(byDay.get(e.date) ?? -Infinity, v));
+    }
+    return [...byDay].map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date));
+  }
+  function inRange(points) {
+    if (!range) return points;
+    const from = shiftDay(today(), -range);
+    return points.filter((p) => p.date >= from);
+  }
+
+  function renderCharts() {
+    const d = derived();
+    // Auswahl: Körpergewicht oben, dann Geräte nach Anzahl der Einträge
+    const options = [{ id: '__bw', label: `${BW_NAME} (${Object.keys(data.bodyweight).length})` }, { id: '__week', label: 'Trainings pro Woche' }];
+    const exs = data.exercises
+      .map((ex) => ({ ex, n: (d.byEx.get(ex.id) || []).length }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n || a.ex.name.localeCompare(b.ex.name, 'de'));
+    for (const { ex, n } of exs) options.push({ id: ex.id, label: `${ex.name} (${n})` });
+    if (!options.some((o) => o.id === chartSel)) chartSel = '__bw';
+    $('chartSelect').innerHTML = options.map((o) => `<option value="${esc(o.id)}"${o.id === chartSel ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+
+    const el = $('charts');
+    if (chartSel === '__week') {
+      const wk = weekCard();
+      el.innerHTML = wk.html; wk.draw(); return;
+    }
+    let title, metrics;
+    if (chartSel === '__bw') {
+      title = BW_NAME;
+      metrics = [{ id: 'bw', label: 'Körpergewicht', unit: 'kg', points: Object.entries(data.bodyweight).map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date)) }];
+    } else {
+      const ex = exById(chartSel);
+      const entries = d.byEx.get(ex.id) || [];
+      title = ex.name;
+      metrics = metricsFor(ex, entries).map((m) => ({ ...m, points: seriesFrom(entries, m.fn) }));
+    }
+    if (!metrics.length) { el.innerHTML = '<div class="card empty">Für diese Übung gibt es keine Zahlenwerte.</div>'; return; }
+    let mid = metricChoice.get(chartSel);
+    if (!metrics.some((m) => m.id === mid)) mid = metrics[0].id;
+    const m = metrics.find((x) => x.id === mid);
+    const pts = inRange(m.points);
+    const lastP = pts.at(-1);
+    const vals = pts.map((p) => p.value);
+    const stat = (label, v) => `<div><b>${v == null ? '–' : esc(fmtMetric(v, m))}</b><span>${label}</span></div>`;
+    el.innerHTML = `<div class="card chart-card">
+        <div class="chart-head"><h3>${esc(title)}</h3><span class="latest">${lastP ? esc(fmtMetric(lastP.value, m)) : ''}</span></div>
+        <div class="chart-sub"><span>${pts.length} ${pts.length === 1 ? 'Wert' : 'Werte'}${lastP ? ` · zuletzt ${esc(fmtDate(lastP.date))}` : ''}</span>
+          ${metrics.length > 1 ? `<div class="seg">${metrics.map((x) => `<button data-metric="${esc(x.id)}" class="${x.id === mid ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>` : (m.label !== title ? `<span>${esc(m.label)}</span>` : '')}
+        </div>
+        <div class="chart-box" id="bigChart"></div>
+        <div class="chart-stats">
+          ${stat('Erster Wert', vals.length ? vals[0] : null)}
+          ${stat('Minimum', vals.length ? Math.min(...vals) : null)}
+          ${stat('Maximum', vals.length ? Math.max(...vals) : null)}
+        </div></div>`;
+    drawChart($('bigChart'), pts, m, Math.round(Math.min(420, Math.max(240, window.innerHeight * 0.45))));
+  }
+
+  // ---------- Trainings pro Woche ----------
+  const isoWeek = (d) => {
+    const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - ((d.getDay() + 6) % 7)); // Donnerstag der Woche
+    const jan4 = new Date(t.getFullYear(), 0, 4);
+    return 1 + Math.round(((t - jan4) / 864e5 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
+  };
+  function weekCard() {
+    const days = [...derived().days].sort();
+    const to = today();
+    const from = range ? shiftDay(to, -range) : (days[0] || to);
+    const weeks = [];
+    for (const d = mondayOf(parseISO(from)), end = mondayOf(parseISO(to)); d <= end; d.setDate(d.getDate() + 7)) weeks.push({ mon: isoDate(d), n: 0 });
+    const idx = new Map(weeks.map((w, i) => [w.mon, i]));
+    for (const day of days) { const i = idx.get(isoDate(mondayOf(parseISO(day)))); if (i != null) weeks[i].n++; }
+    const done = weeks.slice(0, -1); // laufende Woche zählt nicht in den Schnitt
+    const avg = done.length ? done.reduce((a, w) => a + w.n, 0) / done.length : null;
+    const best = Math.max(0, ...weeks.map((w) => w.n));
+    const empty = done.filter((w) => !w.n).length;
+    const win = weeks.length > 40 ? 8 : weeks.length > 12 ? 4 : 0;
+    const f1 = (v) => fmtNum(Math.round(v * 10) / 10);
+    const html = `<div class="card chart-card">
+        <div class="chart-head"><h3>Trainings pro Woche</h3><span class="latest">${avg == null ? '' : 'Ø ' + esc(f1(avg))}</span></div>
+        <div class="chart-sub"><span>${weeks.length} Wochen · Tage mit Training</span>${win ? `<span>Linie = Ø ${win} Wochen</span>` : ''}</div>
+        <div class="chart-box" id="weekChart"></div>
+        <div class="chart-stats">
+          <div><b>${weeks.at(-1)?.n ?? 0}</b><span>Diese Woche</span></div>
+          <div><b>${best}</b><span>Beste Woche</span></div>
+          <div><b>${empty}</b><span>Wochen ohne</span></div>
+        </div></div>`;
+    return { html, draw: () => drawWeeks($('weekChart'), weeks, win, Math.round(Math.min(380, Math.max(220, window.innerHeight * 0.4)))) };
+  }
+
+  function drawWeeks(box, weeks, win, H) {
+    if (!box) return;
+    const W = Math.max(240, box.clientWidth);
+    const L = 26, R = 6, T = 8, B = 22;
+    const max = Math.max(1, ...weeks.map((w) => w.n));
+    const stepY = max > 8 ? 2 : 1;
+    const top = Math.ceil(max / stepY) * stepY;
+    const band = (W - L - R) / weeks.length;
+    const gap = band > 4 ? Math.min(3, band * 0.25) : 0;
+    const X = (i) => L + i * band;
+    const Y = (v) => T + (1 - v / top) * (H - T - B);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Trainingstage pro Woche">`;
+    for (let v = 0; v <= top; v += stepY) svg += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axis" x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${v}</text>`;
+    const xl = (iso) => fmtDate(iso, { month: 'short', year: '2-digit' });
+    svg += `<text class="axis" x="${L}" y="${H - 6}" text-anchor="start">${esc(xl(weeks[0].mon))}</text>`;
+    if (W > 320 && weeks.length > 8) svg += `<text class="axis" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${esc(xl(weeks[weeks.length >> 1].mon))}</text>`;
+    svg += `<text class="axis" x="${W - R}" y="${H - 6}" text-anchor="end">${esc(xl(weeks.at(-1).mon))}</text>`;
+    weeks.forEach((w, i) => {
+      if (!w.n) return;
+      svg += `<rect class="bar${i === weeks.length - 1 ? ' cur' : ''}" data-i="${i}" x="${(X(i) + gap / 2).toFixed(1)}" y="${Y(w.n).toFixed(1)}" width="${Math.max(0.8, band - gap).toFixed(1)}" height="${(Y(0) - Y(w.n)).toFixed(1)}" rx="${Math.min(2, band / 4).toFixed(1)}"/>`;
+    });
+    if (win) {
+      // gleitender Schnitt über abgeschlossene Wochen
+      let d = '';
+      for (let i = win - 1; i < weeks.length - 1; i++) {
+        let s = 0; for (let j = i - win + 1; j <= i; j++) s += weeks[j].n;
+        d += `${d ? 'L' : 'M'}${(X(i) + band / 2).toFixed(1)},${Y(s / win).toFixed(1)}`;
+      }
+      if (d) svg += `<path class="avg" d="${d}"/>`;
+    }
+    svg += `<line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+    box.innerHTML = svg;
+
+    const cross = box.querySelector('.cross'), tip = box.querySelector('.tip');
+    let sel = null;
+    const show = (e) => {
+      const rect = box.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (W / rect.width);
+      const i = Math.min(weeks.length - 1, Math.max(0, Math.floor((x - L) / band)));
+      const w = weeks[i], px = X(i) + band / 2;
+      if (sel) sel.classList.remove('sel');
+      sel = box.querySelector(`rect.bar[data-i="${i}"]`);
+      if (sel) sel.classList.add('sel');
+      cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', sel ? 'hidden' : 'visible');
+      tip.hidden = false;
+      tip.textContent = `KW ${isoWeek(parseISO(w.mon))} (${fmtDate(w.mon)}) · ${w.n ? w.n + '× trainiert' : 'kein Training'}`;
+      tip.style.left = '0px';
+      const sx = px * (rect.width / W), half = tip.offsetWidth / 2;
+      tip.style.left = Math.min(rect.width - half, Math.max(half, sx)) + 'px';
+      tip.style.top = Math.max(0, Y(w.n) * (rect.height / H) - 34) + 'px';
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; if (sel) sel.classList.remove('sel'); sel = null; };
+    box.onpointermove = show;
+    box.onpointerdown = show;
+    box.onpointerleave = (e) => { if (e.pointerType === 'mouse') hide(); };
+  }
+  $('charts').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-metric]');
+    if (!b) return;
+    metricChoice.set(chartSel, b.dataset.metric);
+    renderCharts();
+  });
+
+  function fmtMetric(v, m) {
+    if (m.id === 'time') return fmtTime(v * 60) + ' min';
+    if (m.id === 'distance' && v >= 1000) return fmtNum(v / 1000) + ' km';
+    return fmtNum(Math.round(v * 10) / 10) + (m.unit ? ' ' + m.unit : '');
+  }
+
+  function niceTicks(min, max, count = 4) {
+    if (min === max) { const p = Math.abs(min) * 0.1 || 1; min -= p; max += p; }
+    const raw = (max - min) / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw);
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+    return ticks;
+  }
+
+  function drawChart(box, pts, metric, H = 150) {
+    if (!box) return;
+    const W = Math.max(240, box.clientWidth);
+    const L = 40, R = 10, T = 8, B = 22;
+    if (pts.length < 2) { box.innerHTML = `<div class="empty small">Zu wenig Werte im Zeitraum.</div>`; return; }
+    const xs = pts.map((p) => parseISO(p.date).getTime());
+    const vals = pts.map((p) => p.value);
+    const ticks = niceTicks(Math.min(...vals), Math.max(...vals));
+    const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+    const x0 = xs[0], x1 = xs[xs.length - 1] === x0 ? x0 + 864e5 : xs[xs.length - 1];
+    const X = (t) => L + ((t - x0) / (x1 - x0)) * (W - L - R);
+    const Y = (v) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    const tickLabel = (v) => metric.id === 'time' ? fmtTime(v * 60) : (metric.id === 'distance' && y1 >= 10000 ? fmtNum(v / 1000) + 'k' : fmtNum(v));
+    let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(metric.label)} im Verlauf">`;
+    for (const t of ticks) svg += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}"/><text class="axis" x="${L - 6}" y="${Y(t) + 3.5}" text-anchor="end">${esc(tickLabel(t))}</text>`;
+    // x-Achse: Anfang, Mitte, Ende
+    const xl = (t) => new Date(t).toLocaleDateString('de-DE', { month: 'short', year: '2-digit' });
+    svg += `<text class="axis" x="${L}" y="${H - 6}" text-anchor="start">${esc(xl(x0))}</text>`;
+    if (W > 320) svg += `<text class="axis" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${esc(xl((x0 + x1) / 2))}</text>`;
+    svg += `<text class="axis" x="${W - R}" y="${H - 6}" text-anchor="end">${esc(xl(x1))}</text>`;
+    svg += `<path class="series" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${X(xs[i]).toFixed(1)},${Y(p.value).toFixed(1)}`).join('')}"/>`;
+    const r = pts.length > 60 ? 0 : pts.length > 25 ? 2.5 : 3.5;
+    if (r) for (let i = 0; i < pts.length; i++) svg += `<circle class="dot" cx="${X(xs[i]).toFixed(1)}" cy="${Y(pts[i].value).toFixed(1)}" r="${r}"/>`;
+    svg += `<line class="cross" id="" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/><circle class="hl" r="5" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+    box.innerHTML = svg;
+
+    const cross = box.querySelector('.cross'), hl = box.querySelector('circle.hl'), tip = box.querySelector('.tip');
+    const show = (clientX) => {
+      const rect = box.getBoundingClientRect();
+      const x = (clientX - rect.left) * (W / rect.width);
+      let best = 0;
+      for (let i = 1; i < xs.length; i++) if (Math.abs(X(xs[i]) - x) < Math.abs(X(xs[best]) - x)) best = i;
+      const px = X(xs[best]), py = Y(pts[best].value);
+      cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
+      hl.setAttribute('cx', px); hl.setAttribute('cy', py); hl.setAttribute('visibility', 'visible');
+      tip.hidden = false;
+      tip.textContent = `${fmtDate(pts[best].date)} · ${fmtMetric(pts[best].value, metric)}`;
+      const sx = px * (rect.width / W);
+      const half = tip.offsetWidth / 2;
+      tip.style.left = Math.min(rect.width - half, Math.max(half, sx)) + 'px';
+      tip.style.top = Math.max(0, py * (rect.height / H) - 34) + 'px';
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); hl.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    box.onpointermove = (e) => show(e.clientX);
+    box.onpointerdown = (e) => show(e.clientX);
+    box.onpointerleave = (e) => { if (e.pointerType === 'mouse') hide(); };
+  }
+  let resizeTimer;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (currentTab === 'grafiken') renderCharts(); }, 150); });
+
+  // =========================================================
+  // DATEN: CSV
+  // =========================================================
+  function getLastExport() { try { return localStorage.getItem(EXPORT_KEY); } catch { return null; } }
+  function setLastExport() { try { localStorage.setItem(EXPORT_KEY, new Date().toISOString()); } catch {} }
+
+  function renderData() {
+    const el = $('backupHint');
+    const last = getLastExport();
+    if (!data.entries.length) { el.textContent = ''; return; }
+    if (!last) { el.textContent = 'Noch nie exportiert.'; el.classList.add('warn'); return; }
+    const dd = new Date(last), days = Math.floor((Date.now() - dd) / 864e5);
+    el.textContent = `Letzter Export: ${dd.toLocaleDateString('de-DE')} (${days === 0 ? 'heute' : `vor ${days} ${days === 1 ? 'Tag' : 'Tagen'}`})`;
+    el.classList.toggle('warn', days >= 14);
+  }
+
+  const csvNum = (v) => (v == null ? '' : String(v).replace('.', ','));
+  const csvCell = (v) => { v = String(v ?? ''); return /[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const maskToCsv = (ex) => [...(ex.multi ? ['saetze'] : []), ...ex.fields.map((k) => fieldDef(k).csv)].join(',');
+
+  function toCSV() {
+    const custom = data.customFields.map((f) => f.key);
+    const header = ['datum', 'uebung', 'satz', ...BUILTIN_ORDER.map((k) => BUILTIN[k].csv), ...custom, 'notiz', 'felder', 'eintrag_id'];
+    const lines = [header.join(';')];
+    const row = (o) => lines.push(header.map((h) => csvCell(o[h])).join(';'));
+    for (const date of Object.keys(data.bodyweight).sort()) row({ datum: date, uebung: BW_NAME, gewicht_kg: csvNum(data.bodyweight[date]) });
+    const used = new Set();
+    const sorted = [...data.entries].sort((a, b) => a.date.localeCompare(b.date));
+    for (const e of sorted) {
+      const ex = exById(e.exId);
+      if (!ex) continue;
+      const sets = e.sets.length ? e.sets : [{}];
+      sets.forEach((s, i) => {
+        const o = { datum: e.date, uebung: ex.name, satz: e.sets.length ? i + 1 : '', eintrag_id: e.id };
+        for (const [k, v] of Object.entries(s)) o[fieldDef(k).csv] = k === 'time' ? fmtTime(v) : csvNum(v);
+        if (i === 0) { o.notiz = e.note || ''; if (!used.has(ex.id)) { o.felder = maskToCsv(ex); used.add(ex.id); } }
+        row(o);
+      });
+    }
+    // Geräte ohne Einträge (damit die Eingabemaske erhalten bleibt)
+    for (const ex of data.exercises) if (!used.has(ex.id)) row({ uebung: ex.name, felder: maskToCsv(ex) });
+    return '﻿' + lines.join('\r\n') + '\r\n';
+  }
+
+  function parseCSV(text) {
+    text = text.replace(/^﻿/, '');
+    const first = text.split(/\r?\n/, 1)[0];
+    const delim = first.split(';').length >= first.split(',').length ? ';' : ',';
+    const rows = [];
+    let row = [], field = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
+        else field += c;
+      } else if (c === '"') quoted = true;
+      else if (c === delim) { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += c;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows.filter((r) => r.some((x) => x.trim() !== ''));
+  }
+
+  function importCSV(text) {
+    const rows = parseCSV(text);
+    if (rows.length < 2) { alert('Keine Daten in der Datei gefunden.'); return; }
+    const header = rows[0].map((h) => h.trim());
+    const H = header.map((h) => h.toLowerCase());
+    const col = (name) => H.indexOf(name);
+    if (col('uebung') < 0) { alert('Die CSV braucht mindestens die Spalten „datum“ und „uebung“.'); return; }
+
+    // Spalte -> Feld-Schlüssel (eingebaut oder eigenes Feld)
+    const fieldCols = [];
+    for (const k of BUILTIN_ORDER) if (col(BUILTIN[k].csv) >= 0) fieldCols.push([k, col(BUILTIN[k].csv)]);
+    header.forEach((h, i) => {
+      if (!h || RESERVED_CSV.includes(H[i])) return;
+      let f = data.customFields.find((c) => c.key === H[i] || c.label.toLowerCase() === H[i]);
+      if (!f) { f = { key: slug(h) || 'feld_' + i, label: h.charAt(0).toUpperCase() + h.slice(1), unit: '' }; data.customFields.push(f); }
+      fieldCols.push([f.key, i]);
+    });
+    const csvToKey = (c) => c === 'saetze' ? 'saetze' : (BUILTIN_ORDER.find((k) => BUILTIN[k].csv === c) || data.customFields.find((f) => f.key === c)?.key);
+
+    const get = (r, name) => { const i = col(name); return i >= 0 ? (r[i] ?? '').trim() : ''; };
+    const created = new Map(); // exId -> {explicit: bool}
+    function device(name, felder) {
+      let ex = exByName(name);
+      if (!ex) {
+        ex = { id: uid(), name, fields: [], multi: false };
+        data.exercises.push(ex);
+        created.set(ex.id, { explicit: false });
+      }
+      if (felder && created.has(ex.id) && !created.get(ex.id).explicit) {
+        const keys = felder.split(',').map((s) => csvToKey(s.trim().toLowerCase())).filter(Boolean);
+        ex.multi = keys.includes('saetze');
+        ex.fields = keys.filter((k) => k !== 'saetze');
+        created.get(ex.id).explicit = true;
+      }
+      return ex;
+    }
+
+    const groups = [];
+    let cur = null, bwAdded = 0, invalid = 0;
+    for (const r of rows.slice(1)) {
+      const name = get(r, 'uebung');
+      if (!name) { invalid++; continue; }
+      const date = normDate(get(r, 'datum'));
+      if (name.toLowerCase() === BW_NAME.toLowerCase()) {
+        const v = parseNum(get(r, 'gewicht_kg'));
+        if (date && v != null && !Number.isNaN(v) && data.bodyweight[date] == null) { data.bodyweight[date] = v; bwAdded++; }
+        continue;
+      }
+      const ex = device(name, get(r, 'felder'));
+      if (!date) { if (!get(r, 'datum')) continue; invalid++; continue; } // reine Gerätezeile
+      const set = {};
+      for (const [k, i] of fieldCols) {
+        const raw = (r[i] ?? '').trim();
+        if (!raw) continue;
+        const v = k === 'time' ? parseTime(raw) : parseNum(raw);
+        if (v != null && !Number.isNaN(v)) set[k] = v;
+      }
+      const id = get(r, 'eintrag_id'), satz = parseInt(get(r, 'satz'), 10);
+      const same = cur && cur.exId === ex.id && cur.date === date && (id ? cur.id === id : (!cur.id && satz > cur.lastSatz));
+      if (!same) { cur = { id, date, exId: ex.id, sets: [], notes: [], lastSatz: 0 }; groups.push(cur); }
+      if (Object.keys(set).length) cur.sets.push(set);
+      if (Number.isFinite(satz)) cur.lastSatz = satz;
+      const note = get(r, 'notiz');
+      if (note && !cur.notes.includes(note)) cur.notes.push(note);
+    }
+
+    const ids = new Set(data.entries.map((e) => e.id));
+    const sig = (e) => e.date + '|' + e.exId + '|' + JSON.stringify(e.sets);
+    const sigs = new Set(data.entries.map(sig));
+    let added = 0, skipped = 0;
+    for (const g of groups) {
+      const e = { id: g.id || uid(), date: g.date, exId: g.exId, sets: g.sets, note: g.notes.join('; ') };
+      // Mit eintrag_id zählt nur die id; ohne id wird über den Inhalt erkannt, ob es den Eintrag schon gibt
+      if (g.id ? ids.has(g.id) : sigs.has(sig(e))) { skipped++; continue; }
+      data.entries.push(e); ids.add(e.id); sigs.add(sig(e)); added++;
+    }
+    // Eingabemaske neuer Geräte ohne "felder"-Angabe aus den Daten ableiten
+    for (const [exId, info] of created) {
+      if (info.explicit) continue;
+      const ex = exById(exId);
+      const es = data.entries.filter((e) => e.exId === exId);
+      const keys = new Set(es.flatMap((e) => e.sets.flatMap(Object.keys)));
+      ex.fields = allFieldKeys().filter((k) => keys.has(k));
+      if (!ex.fields.length) ex.fields = ['weight', 'reps'];
+      ex.multi = es.some((e) => e.sets.length > 1) || keys.has('reps');
+    }
+    save();
+    renderTab();
+    let msg = `${added} Einträge importiert`;
+    if (bwAdded) msg += `, ${bwAdded} Körpergewichte`;
+    if (created.size) msg += `, ${created.size} neue Geräte`;
+    if (skipped) msg += `, ${skipped} schon vorhanden`;
+    if (invalid) msg += `, ${invalid} Zeilen ungültig`;
+    alert(msg + '.');
+  }
+
+  async function exportCSV() {
+    if (!data.entries.length && !data.exercises.length) { toast('Keine Daten zum Exportieren'); return; }
+    const name = `trainingslog-${today()}.csv`;
+    const blob = new Blob([toCSV()], { type: 'text/csv;charset=utf-8' });
+    const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    if (standalone && navigator.canShare) {
+      const file = new File([blob], name, { type: 'text/csv' });
+      if (navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: name }); setLastExport(); renderData(); toast('Exportiert'); }
+        catch (e) { if (e.name !== 'AbortError') toast('Export fehlgeschlagen'); }
+        return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    setLastExport(); renderData(); toast('Exportiert');
+  }
+
+  $('exportBtn').addEventListener('click', exportCSV);
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async (ev) => {
+    const file = ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    try { importCSV(await file.text()); } catch (e) { alert('Import fehlgeschlagen: ' + e.message); }
+  });
+  $('clearBtn').addEventListener('click', () => {
+    if (!data.entries.length && !data.exercises.length) { toast('Keine Daten vorhanden'); return; }
+    if (!confirm(`Wirklich alle Daten löschen (${data.entries.length} Einträge, ${data.exercises.length} Geräte)? Vorher exportieren!`)) return;
+    if (!confirm('Ganz sicher? Das lässt sich nicht rückgängig machen.')) return;
+    data = emptyData(); editing = null; save(); renderTab(); toast('Alle Daten gelöscht');
+  });
+
+  // ---------- Start ----------
+  renderTraining();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  // Zum Testen
+  window.__trainingslog = { importCSV, toCSV, get data() { return data; } };
+})();
+</script>
+</body>
+</html>
